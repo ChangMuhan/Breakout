@@ -20,9 +20,11 @@ module ball_logic(
     wire signed [9:0] next_ball_vx;
     wire signed [9:0] next_ball_vy;
 
-    // 组合逻辑：根据碰撞计算下一帧的速度
-    assign next_ball_vy = (collision_paddle || collision_brick) ? -ball_vy : ball_vy;
-    assign next_ball_vx = collision_wall ? -ball_vx : ball_vx;
+    // 修复后的组合逻辑：
+    // 当碰到顶墙、挡板或砖块时，反转垂直速度
+    assign next_ball_vy = (collision_paddle || collision_brick || (ball_y <= 0)) ? -ball_vy : ball_vy;
+    // 当碰到左右墙时，反转水平速度
+    assign next_ball_vx = ((ball_x <= 0) || (ball_x + `BALL_SIZE >= `SCREEN_W)) ? -ball_vx : ball_vx;
     
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
