@@ -6,7 +6,7 @@ Breakout game written in Verilog.
 
 1. ~~小球撞到墙顶会判定game over~~
 2. VGA screen画面会右偏一点，要调vga_sync.v
-3. 某些颜色（红色等）不能正常显示
+3. ~~某些颜色（红色等）不能正常显示~~
 4. 开始页和结束页的绘制
 5. 调整砖块数量后，砖块不能居中显示，可能溢出屏幕
 
