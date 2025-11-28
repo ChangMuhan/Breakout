@@ -1,4 +1,4 @@
-`include "params.vh"
+`include "params.v"
 `timescale 1ns/1ps
 
 module brick_controller(
@@ -11,7 +11,7 @@ module brick_controller(
     output reg [`NUM_BRICKS-1:0] brick_status,
     output all_bricks_cleared
 );
-    
+    initial brick_status = {`NUM_BRICKS{1'b1}};
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             brick_status <= {`NUM_BRICKS{1'b1}};

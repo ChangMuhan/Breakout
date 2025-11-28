@@ -1,4 +1,4 @@
-`include "params.vh"
+`include "params.v"
 `timescale 1ns/1ps
 
 module vga_sync(

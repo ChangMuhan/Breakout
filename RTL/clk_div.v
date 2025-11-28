@@ -5,7 +5,7 @@ module clk_div(
 	input clk, //50mhz
 	input rst_n,
 	
-	output reg clk_vga //25mhz
+	output clk_vga //25mhz
 
 );
 

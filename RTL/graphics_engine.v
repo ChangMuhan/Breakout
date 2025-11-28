@@ -1,4 +1,4 @@
-`include "params.vh"
+`include "params.v"
 `timescale 1ns/1ps
 
 module graphics_engine (
@@ -10,43 +10,125 @@ module graphics_engine (
     input      [9:0]   ball_x,
     input      [9:0]   ball_y,
     input      [9:0]   paddle_x,
-    // 砖块可视状态位（1=存在，0=消失），按行优先展开：index = row*BRICK_COLS + col
+    // 砖块可视状态位（1=存在，0=消失），按行优先展开
     input      [`BRICK_ROWS*`BRICK_COLS-1:0] brick_status,
     output reg [11:0]  rgb              // 4位R、4位G、4位B
 );
-    localparam integer NUM_BRICKS = `BRICK_ROWS*`BRICK_COLS;
 
-    // -------- 新增：实例化开始界面 ROM --------
-    wire [18:0] rom_addr;
-    wire [11:0] start_screen_rgb;
-	 wire [11:0] end_screen_rgb;
-
-    // 计算ROM的地址：addr = y * width + x
-    // 确保h_cnt和v_cnt在有效范围内才计算，避免使用无效值-1作为地址
-    assign rom_addr = (video_on) ? (v_cnt * `SCREEN_W) + h_cnt : 0;
-
-    start_screen_rom u_start_screen_rom (
-        .clk(clk_vga),
-        .addr(rom_addr),
-        .dout(start_screen_rgb)
-    );
+    // ==========================================
+    // 新位图数据定义
+    // ==========================================
     
-	 end_screen_rom u_end_screen_rom (
-        .clk(clk_vga),
-        .addr(rom_addr),
-        .dout(end_screen_rgb)
-    );
+    // START 位图: 16行，每行10个字节 (80 bits)
+    reg [79:0] start_bitmap [0:15];
     
-	 
+    // END 位图: 16行，每行6个字节 (48 bits)
+    reg [47:0] end_bitmap [0:15];
 
-    // -------- 像素命中测试：球与挡板 --------
+    initial begin
+        // --- START Bitmap Init ---
+        // 数据来源：static const unsigned char bitmap_bit_bytes[] (每排10个字节)
+        // 注意：Verilog数组高位在左，对应字节数组的index 0
+        start_bitmap[0]  = {8'b00000000, 8'b00000000, 8'b00000000, 8'b00000000, 8'b00000000, 8'b00000000, 8'b00000000, 8'b00000000, 8'b00000000, 8'b00000000};
+        start_bitmap[1]  = {8'b01111111, 8'b00000000, 8'b11111111, 8'b11000000, 8'b00001110, 8'b00000001, 8'b11111111, 8'b00000000, 8'b11111111, 8'b11000000};
+        start_bitmap[2]  = {8'b01110111, 8'b00000000, 8'b11011100, 8'b11000000, 8'b00001111, 8'b00000000, 8'b01110111, 8'b10000000, 8'b11011100, 8'b11000000};
+        start_bitmap[3]  = {8'b11100011, 8'b00000000, 8'b11011100, 8'b11000000, 8'b00011111, 8'b00000000, 8'b01110011, 8'b10000000, 8'b11011100, 8'b11000000};
+        start_bitmap[4]  = {8'b11110000, 8'b00000000, 8'b00011100, 8'b00000000, 8'b00011111, 8'b00000000, 8'b01110011, 8'b10000000, 8'b00011100, 8'b00000000};
+        start_bitmap[5]  = {8'b01111000, 8'b00000000, 8'b00011100, 8'b00000000, 8'b00011011, 8'b10000000, 8'b01110111, 8'b10000000, 8'b00011100, 8'b00000000};
+        start_bitmap[6]  = {8'b00111110, 8'b00000000, 8'b00011100, 8'b00000000, 8'b00111011, 8'b10000000, 8'b01111110, 8'b00000000, 8'b00011100, 8'b00000000};
+        start_bitmap[7]  = {8'b00001111, 8'b00000000, 8'b00011100, 8'b00000000, 8'b00110011, 8'b10000000, 8'b01111110, 8'b00000000, 8'b00011100, 8'b00000000};
+        start_bitmap[8]  = {8'b11000111, 8'b10000000, 8'b00011100, 8'b00000000, 8'b01111111, 8'b11000000, 8'b01110111, 8'b00000000, 8'b00011100, 8'b00000000};
+        start_bitmap[9]  = {8'b11100011, 8'b10000000, 8'b00011100, 8'b00000000, 8'b01100001, 8'b11000000, 8'b01110111, 8'b10000000, 8'b00011100, 8'b00000000};
+        start_bitmap[10] = {8'b11110111, 8'b00000000, 8'b00011100, 8'b00000000, 8'b11100000, 8'b11100000, 8'b01110011, 8'b11000000, 8'b00011100, 8'b00000000};
+        start_bitmap[11] = {8'b11111110, 8'b00000000, 8'b00111111, 8'b00000001, 8'b11110011, 8'b11110001, 8'b11111001, 8'b11110000, 8'b00111111, 8'b00000000};
+        start_bitmap[12] = {80{1'b0}};
+        start_bitmap[13] = {80{1'b0}};
+        start_bitmap[14] = {80{1'b0}};
+        start_bitmap[15] = {80{1'b0}};
+
+        // --- END Bitmap Init ---
+        // 数据来源：static const unsigned char bitmap_bit_bytes[] (每排6个字节)
+        end_bitmap[0]  = {8'b00000000, 8'b00000000, 8'b00000000, 8'b00000000, 8'b00000000, 8'b00000000};
+        end_bitmap[1]  = {8'b11111111, 8'b10000001, 8'b11110001, 8'b11110001, 8'b11111111, 8'b10000000};
+        end_bitmap[2]  = {8'b01110001, 8'b10000000, 8'b01111000, 8'b11100000, 8'b01110011, 8'b11000000};
+        end_bitmap[3]  = {8'b01110000, 8'b00000000, 8'b01111100, 8'b11100000, 8'b01110001, 8'b11100000};
+        end_bitmap[4]  = {8'b01110011, 8'b00000000, 8'b01111100, 8'b11100000, 8'b01110000, 8'b11100000};
+        end_bitmap[5]  = {8'b01110011, 8'b00000000, 8'b01101110, 8'b11100000, 8'b01110000, 8'b11110000};
+        end_bitmap[6]  = {8'b01111111, 8'b00000000, 8'b01100111, 8'b11100000, 8'b01110000, 8'b11110000};
+        end_bitmap[7]  = {8'b01110011, 8'b00000000, 8'b01100111, 8'b11100000, 8'b01110000, 8'b11110000};
+        end_bitmap[8]  = {8'b01110011, 8'b00000000, 8'b01100011, 8'b11100000, 8'b01110000, 8'b11100000};
+        end_bitmap[9]  = {8'b01110000, 8'b11000000, 8'b01100001, 8'b11100000, 8'b01110001, 8'b11100000};
+        end_bitmap[10] = {8'b01110001, 8'b11000000, 8'b01100000, 8'b11100000, 8'b01110011, 8'b11000000};
+        end_bitmap[11] = {8'b11111111, 8'b10000000, 8'b11111000, 8'b11100001, 8'b11111111, 8'b10000000};
+        end_bitmap[12] = {48{1'b0}};
+        end_bitmap[13] = {48{1'b0}};
+        end_bitmap[14] = {48{1'b0}};
+        end_bitmap[15] = {48{1'b0}};
+    end
+
+    // ==========================================
+    // 显示逻辑
+    // ==========================================
+    
+    // 全局放大倍数 (16像素高 -> 64像素高)
+    localparam SCALE = 4; 
+    
+    // --------- START (80x16) ---------
+    localparam START_W = 80;
+    localparam START_H = 16;
+    // 屏幕居中计算
+    localparam START_X = (`SCREEN_W - START_W * SCALE) / 2; // (640 - 320) / 2 = 160
+    localparam START_Y = (`SCREEN_H - START_H * SCALE) / 2; // (480 - 64) / 2 = 208
+    
+    wire pixel_on_start;
+    wire in_start_region;
+    wire [9:0] rel_x_start;
+    wire [9:0] rel_y_start;
+    
+    assign in_start_region = (h_cnt >= START_X) && (h_cnt < START_X + START_W * SCALE) &&
+                             (v_cnt >= START_Y) && (v_cnt < START_Y + START_H * SCALE);
+                             
+    assign rel_x_start = (h_cnt - START_X) / SCALE;
+    assign rel_y_start = (v_cnt - START_Y) / SCALE;
+    
+    // 查找位图: 数组高位对应屏幕左侧
+    assign pixel_on_start = in_start_region && start_bitmap[rel_y_start][79 - rel_x_start];
+
+
+    // --------- END (48x16) ---------
+    localparam END_W = 48;
+    localparam END_H = 16;
+    // 屏幕居中计算
+    localparam END_X = (`SCREEN_W - END_W * SCALE) / 2; // (640 - 192) / 2 = 224
+    localparam END_Y = (`SCREEN_H - END_H * SCALE) / 2; // (480 - 64) / 2 = 208
+    
+    wire pixel_on_end;
+    wire in_end_region;
+    wire [9:0] rel_x_end;
+    wire [9:0] rel_y_end;
+    
+    assign in_end_region = (h_cnt >= END_X) && (h_cnt < END_X + END_W * SCALE) &&
+                           (v_cnt >= END_Y) && (v_cnt < END_Y + END_H * SCALE);
+                           
+    assign rel_x_end = (h_cnt - END_X) / SCALE;
+    assign rel_y_end = (v_cnt - END_Y) / SCALE;
+
+    // 查找位图
+    assign pixel_on_end = in_end_region && end_bitmap[rel_y_end][47 - rel_x_end];
+
+
+    // ==========================================
+    // 游戏逻辑部分 (球、砖块、挡板)
+    // ==========================================
+
+    // 像素命中测试：球与挡板
     wire hit_ball = (h_cnt >= ball_x) && (h_cnt < ball_x + `BALL_SIZE) &&
                     (v_cnt >= ball_y) && (v_cnt < ball_y + `BALL_SIZE);
 
     wire hit_paddle = (h_cnt >= paddle_x) && (h_cnt < paddle_x + `PADDLE_W) &&
                       (v_cnt >= `PADDLE_Y) && (v_cnt < `PADDLE_Y + `PADDLE_H);
 
-    // -------- 砖块索引计算（AABB + 直接映射）--------
+    // 砖块索引计算
     wire in_brick_area = (h_cnt >= `BRICK_OFF_X) &&
                          (h_cnt <  `BRICK_OFF_X + `BRICK_COLS*`BRICK_W) &&
                          (v_cnt >= `BRICK_OFF_Y) &&
@@ -66,7 +148,7 @@ module graphics_engine (
     wire hit_brick_cell = in_brick_area &&
                           (brick_status[brick_index] == 1'b1);
 
-    // -------- 砖块着色策略（分行上色便于调试）--------
+    // 砖块着色策略
     reg [11:0] brick_color;
     always @(*) begin
         case (brick_row[2:0])
@@ -80,16 +162,19 @@ module graphics_engine (
     end
 
 
-
-    // -------- 像素合成 --------
+    // ==========================================
+    // 像素合成输出
+    // ==========================================
     always @(*) begin
         if (!video_on) begin
             rgb = `C_BLACK; // 消隐期输出黑
         end else begin
             case (game_state)
                 2'b00: begin // START
-                    // 修改：直接使用ROM输出的颜色
-                    rgb = start_screen_rgb;
+                    if (pixel_on_start)
+                        rgb = `C_WHITE;
+                    else
+                        rgb = `C_BLACK;
                 end
                 2'b01: begin // PLAY
                     if (hit_ball) begin
@@ -112,7 +197,10 @@ module graphics_engine (
                     end
                 end
                 2'b10: begin // END
-                    rgb = end_screen_rgb;
+                    if (pixel_on_end)
+                        rgb = `C_WHITE;
+                    else
+                        rgb = `C_BLACK;
                 end
                 default: begin
                     rgb = `C_BLACK;

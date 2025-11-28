@@ -1,4 +1,4 @@
-`include "params.vh"
+`include "params.v"
 `timescale 1ns/1ps
 
 module ball_logic(
@@ -15,6 +15,12 @@ module ball_logic(
     output reg signed [9:0] ball_vy,
     output ball_lost
 );
+	 initial begin
+        ball_x = `SCREEN_W / 2;
+        ball_y = `SCREEN_H / 2;
+        ball_vx = `BALL_SPEED;
+        ball_vy = -`BALL_SPEED;
+    end
     
     // 引入 wire 来表示下一帧的速度
     wire signed [9:0] next_ball_vx;
