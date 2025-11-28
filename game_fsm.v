@@ -15,13 +15,13 @@ module game_fsm(
         else
             case (game_state)
                 2'b00:  // START状态
-                    if (btn_start)
+                    if (!btn_start)
                         game_state <= 2'b01;
                 2'b01:  // PLAY状态
                     if (game_over || all_bricks_cleared)
                         game_state <= 2'b10;
                 2'b10:  // END状态
-                    if (btn_start)
+                    if (!btn_start)
                         game_state <= 2'b00;
                 default:
                     game_state <= 2'b00;

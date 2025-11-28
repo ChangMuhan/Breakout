@@ -15,8 +15,8 @@ parameter CNT_MAX = CLK_FREQ / 1000 * DEBOUNCE_TIME - 1; // 20ms计数值
 // 内部寄存器
 reg [19:0] cnt_press;    // 按下计数器
 reg [19:0] cnt_release;  // 释放计数器
-reg btn_debounced_reg;   // 消抖后输出寄存器
-reg btn_prev;            // 前一个时钟周期的按钮状态
+reg btn_debounced_reg = 1'b1;   // 消抖后输出寄存器
+reg btn_prev = 1'b1;            // 前一个时钟周期的按钮状态
 
 // 计数器逻辑
 always @(posedge clk or negedge rst_n) begin

@@ -70,12 +70,12 @@ module vga_sync(
     //assign video_on = (h_cnt_r > H_FRONT)&&(h_cnt_r < H_DISPLAY+H_FRONT) && (v_cnt_r < V_DISPLAY);
 	 
 	 assign video_on = ( (cnt_h >= H_SYNC + H_BACK + H_LEFT - 1'b1)
-                         && (cnt_h <  H_SYNC + H_BACK + H_LEFT + H_DISPLAY - 1'b1)
+                         && (cnt_h <  H_SYNC + H_BACK + H_LEFT + H_DISPLAY +2)
                          && (cnt_v >= V_SYNC + V_BACK + V_TOP)
                          && (cnt_v <  V_SYNC + V_BACK + V_TOP + V_DISPLAY) );
 
     assign h_cnt = (video_on)
-                 ? (cnt_h - (H_SYNC + H_BACK + H_LEFT - 1'b1)) : 10'h3ff;
+                 ? (cnt_h - (H_SYNC + H_BACK + H_LEFT- 1'b1)) : 10'h3ff;
     assign v_cnt = (video_on)
                  ? (cnt_v - (V_SYNC + V_BACK + V_TOP))        : 10'h3ff;
     // Generate a single-cycle pulse at the start of each frame (for game logic sync)
