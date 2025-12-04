@@ -45,9 +45,9 @@ module top_breakout(
         .frame_tick(frame_tick) // 从 vga_sync 获取 frame_tick
     );
     
-    button_debounce u_btn_left(.clk(clk), .rst_n(rst_n),.btn_raw(btn_left), .btn_debounced(btn_left_db));
-    button_debounce u_btn_right(.clk(clk),.rst_n(rst_n), .btn_raw(btn_right), .btn_debounced(btn_right_db));
-    button_debounce u_btn_start(.clk(clk), .rst_n(rst_n),.btn_raw(btn_start), .btn_debounced(btn_start_db));
+	button_debounce u_btn_left(.clk(clk_vga), .rst_n(rst_n),.btn_raw(btn_left), .btn_debounced(btn_left_db));
+	button_debounce u_btn_right(.clk(clk_vga),.rst_n(rst_n), .btn_raw(btn_right), .btn_debounced(btn_right_db));
+	button_debounce u_btn_start(.clk(clk_vga), .rst_n(rst_n),.btn_raw(btn_start), .btn_debounced(btn_start_db));
     
     game_fsm u_fsm(
         .clk(clk_vga), .rst_n(rst_n),
@@ -114,4 +114,5 @@ module top_breakout(
         .rgb_in(rgb),
         .vga_r(vga_r), .vga_g(vga_g), .vga_b(vga_b) // 修正接线
     );
+
 endmodule
