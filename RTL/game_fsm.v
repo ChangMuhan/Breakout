@@ -21,9 +21,10 @@ module game_fsm(
                     if (game_over || all_bricks_cleared)
                         game_state <= 2'b10;
                 2'b10:  // END状态
-                    if (!btn_start)
+                    if (!rst_n)
                         game_state <= 2'b00;
                 default:
                     game_state <= 2'b00;
             endcase
 endmodule
+
