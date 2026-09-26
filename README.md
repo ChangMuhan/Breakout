@@ -20,4 +20,7 @@ Follow these steps to simulate the project:
    ./sim/run_simulation.sh ./RTL
    ```
 
----
+# Video Link
+
+[bilibili](https://www.bilibili.com/video/BV1622VBHEn8)
+
